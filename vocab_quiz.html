@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>영단어 시험 · 복습 프로그램</title>
+<style>
+  :root {
+    --primary: #1a56c4;
+    --secondary: #0e3a8a;
+    --accent: #e8421a;
+    --bg: #f8f9fc;
+    --card: #ffffff;
+    --border: #d0d8e8;
+    --text: #1a1f2e;
+    --muted: #5a6480;
+    --ok: #1a8a2e;
+    --ok-bg: #eef8ef;
+    --no: #d62828;
+    --no-bg: #fdeeee;
+    --tag-bg: #eef2ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  header.site {
+    background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+    color: #fff; padding: 20px 24px; box-shadow: 0 2px 12px rgba(0,0,0,.18);
+  }
+  header.site h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.3px; }
+  header.site p { font-size: .82rem; opacity: .85; margin-top: 3px; }
+
+  .tabs { display: flex; gap: 4px; background:#fff; border-bottom:1px solid var(--border);
+    padding: 0 24px; position: sticky; top: 0; z-index: 20; }
+  .tab { padding: 12px 18px; font-weight: 700; font-size: .9rem; color: var(--muted);
+    cursor: pointer; border-bottom: 3px solid transparent; user-select:none; }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab .dot { display:inline-block; min-width:18px; padding:0 5px; margin-left:6px;
+    font-size:.7rem; background:var(--tag-bg); color:var(--primary); border-radius:10px; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 22px 20px 80px; }
+
+  .panel { display:none; }
+  .panel.active { display:block; }
+
+  .toolbar { background:#fff; border:1px solid var(--border); border-radius:12px;
+    padding:16px 18px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:14px 20px;
+    align-items:flex-end; }
+  .field { display:flex; flex-direction:column; gap:5px; }
+  .field label { font-size:.72rem; font-weight:700; color:var(--muted); }
+  .field input, .field select { padding:8px 10px; border:1.5px solid var(--border);
+    border-radius:8px; font-size:.9rem; font-family:inherit; background:#fff; color:var(--text); }
+  .field input[type=date]{ min-width:150px; }
+
+  .stats { display:flex; gap:18px; margin-left:auto; flex-wrap:wrap; }
+  .stat { text-align:center; }
+  .stat b { display:block; font-size:1.25rem; font-weight:800; color:var(--primary); }
+  .stat span { font-size:.7rem; color:var(--muted); }
+
+  button.btn { border:none; border-radius:9px; padding:10px 18px; font-weight:700;
+    font-size:.9rem; cursor:pointer; font-family:inherit; transition:transform .08s, filter .15s; }
+  button.btn:hover { filter:brightness(1.05); }
+  button.btn:active { transform:scale(.98); }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-accent  { background:var(--accent); color:#fff; }
+  .btn-ghost   { background:#fff; color:var(--primary); border:1.5px solid var(--border); }
+  .btn-sm { padding:6px 12px; font-size:.78rem; border-radius:7px; }
+  .btn-danger { background:#fff; color:var(--no); border:1.5px solid #f0c4c4; }
+
+  .banner { background:#fff; border:1.5px dashed var(--border); border-radius:12px;
+    padding:40px 20px; text-align:center; color:var(--muted); }
+  .banner h3 { color:var(--text); font-size:1.05rem; margin-bottom:6px; }
+
+  .quiz-progress { position:sticky; top:46px; z-index:15; background:var(--bg);
+    padding:6px 0 12px; }
+  .bar { height:8px; background:#e6ebf5; border-radius:6px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--primary); width:0; transition:width .3s; }
+
+  .qgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; }
+  .qcard { background:#fff; border:1px solid var(--border); border-left:4px solid var(--border);
+    border-radius:10px; padding:14px 15px; }
+  .qcard .qhead { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .qnum { font-size:.78rem; font-weight:800; color:var(--muted); }
+  .qtag { font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:20px;
+    background:var(--tag-bg); color:var(--primary); }
+  .qtype { font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:20px;
+    background:#fff4ec; color:var(--accent); margin-left:auto; }
+  .qprompt { font-size:1.15rem; font-weight:800; margin:2px 0 4px; word-break:break-word; }
+  .qsub { font-size:.74rem; color:var(--muted); margin-bottom:8px; }
+  .qcard input.ans { width:100%; padding:9px 11px; border:1.5px solid var(--border);
+    border-radius:8px; font-size:.95rem; font-family:inherit; }
+  .qcard input.ans:focus { outline:none; border-color:var(--primary); }
+
+  .qcard.correct { border-left-color:var(--ok); background:var(--ok-bg); }
+  .qcard.wrong   { border-left-color:var(--no); background:var(--no-bg); }
+  .result-row { margin-top:9px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .rmark { font-weight:800; font-size:.9rem; }
+  .rmark.o { color:var(--ok); } .rmark.x { color:var(--no); }
+  .rans { font-size:.82rem; }
+  .rans .lab { color:var(--muted); }
+  .rans b { color:var(--text); }
+
+  .sticky-actions { position:sticky; bottom:0; background:linear-gradient(transparent, var(--bg) 30%);
+    padding:16px 0 6px; margin-top:18px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .score-pill { font-weight:800; font-size:1rem; padding:8px 16px; border-radius:10px;
+    background:#fff; border:1.5px solid var(--border); }
+  .score-pill b { color:var(--primary); }
+
+  /* Review */
+  .sess { background:#fff; border:1px solid var(--border); border-radius:12px; margin-bottom:14px; overflow:hidden; }
+  .sess-head { display:flex; align-items:center; gap:14px; padding:14px 16px; cursor:pointer; flex-wrap:wrap; }
+  .sess-date { font-weight:800; font-size:1rem; }
+  .sess-badge { font-size:.66rem; font-weight:700; padding:2px 8px; border-radius:20px; }
+  .badge-normal { background:var(--tag-bg); color:var(--primary); }
+  .badge-review { background:#fff4ec; color:var(--accent); }
+  .sess-score { font-size:.85rem; color:var(--muted); }
+  .sess-score b { color:var(--text); }
+  .sess-actions { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sess-body { display:none; padding:0 16px 16px; }
+  .sess.open .sess-body { display:block; }
+  .caret { transition:transform .2s; color:var(--muted); }
+  .sess.open .caret { transform:rotate(90deg); }
+
+  table.words { width:100%; border-collapse:collapse; font-size:.85rem; }
+  table.words th, table.words td { text-align:left; padding:7px 8px; border-bottom:1px solid #eef1f7; }
+  table.words th { font-size:.72rem; color:var(--muted); font-weight:700; }
+  table.words tr.w-wrong td { background:var(--no-bg); }
+  .mini { font-size:.7rem; padding:1px 6px; border-radius:6px; font-weight:700; }
+  .mini.en { background:#eef6ff; color:var(--primary); }
+  .mini.ko { background:#fff4ec; color:var(--accent); }
+  .o-txt { color:var(--ok); font-weight:800; } .x-txt { color:var(--no); font-weight:800; }
+  .filter-row { display:flex; gap:12px; align-items:center; margin:10px 0; font-size:.8rem; color:var(--muted); }
+  .filter-row label { display:flex; gap:5px; align-items:center; cursor:pointer; }
+
+  .footer-tools { margin-top:26px; padding-top:16px; border-top:1px solid var(--border);
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .footer-tools .note { font-size:.75rem; color:var(--muted); margin-right:auto; }
+
+  /* Word bank */
+  .bank-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; }
+  .bank-item { display:flex; align-items:flex-start; gap:9px; background:#fff;
+    border:1px solid var(--border); border-left:3px solid var(--border); border-radius:8px;
+    padding:9px 11px; cursor:pointer; }
+  .bank-item:hover { box-shadow:0 2px 8px rgba(26,86,196,.1); }
+  .bank-item.sel { border-color:var(--primary); border-left-color:var(--primary); background:#f4f8ff; }
+  .bank-item.done { opacity:.62; }
+  .bank-item input { margin-top:3px; width:16px; height:16px; accent-color:var(--primary);
+    flex-shrink:0; cursor:pointer; }
+  .bank-body { flex:1; min-width:0; }
+  .bank-en { font-size:.9rem; font-weight:700; }
+  .bank-ko { font-size:.75rem; color:var(--muted); margin-top:1px; }
+  .bank-flags { display:flex; gap:5px; margin-top:4px; flex-wrap:wrap; }
+  .flag { font-size:.62rem; font-weight:700; padding:1px 6px; border-radius:20px; }
+  .flag.cat { background:var(--tag-bg); color:var(--primary); }
+  .flag.done { background:var(--ok-bg); color:var(--ok); }
+  .cat-block { margin-bottom:18px; }
+  .cat-title { font-size:.82rem; font-weight:800; color:var(--muted); margin:0 0 8px;
+    padding-bottom:5px; border-bottom:2px solid var(--border); }
+  .bank-empty { color:var(--muted); font-size:.85rem; padding:14px 4px; }
+
+  @media (max-width:560px){
+    .qgrid{ grid-template-columns:1fr; }
+    .stats{ width:100%; margin-left:0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <h1>📚 영단어 시험 &amp; 복습</h1>
+  <p>30문제 무작위 출제 · 스펠링/뜻 랜덤 빈칸 · 출제한 단어는 다음 회차 제외 · 회차별 복습 저장</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="test">📝 시험 보기</div>
+  <div class="tab" data-tab="bank">📖 단어 목록 <span class="dot" id="selCount">0</span></div>
+  <div class="tab" data-tab="review">🔁 복습하기 <span class="dot" id="sessCount">0</span></div>
+</div>
+
+<main>
+  <!-- ===== TEST PANEL ===== -->
+  <section class="panel active" id="panel-test">
+    <div class="toolbar" id="testToolbar">
+      <div class="field">
+        <label for="testDate">시험 날짜</label>
+        <input type="date" id="testDate">
+      </div>
+      <div class="field">
+        <label for="scopeSel">출제 범위</label>
+        <select id="scopeSel">
+          <option value="all">전체</option>
+          <option value="동사">핵심 동사</option>
+          <option value="명사">핵심 명사</option>
+          <option value="형·부">형용사·부사</option>
+          <option value="고등">고등 대비 심화</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="countSel">문제 수</label>
+        <select id="countSel">
+          <option value="30" selected>30문제</option>
+          <option value="20">20문제</option>
+          <option value="15">15문제</option>
+          <option value="10">10문제</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="startBtn">새 시험 시작 ▶</button>
+      <div class="stats">
+        <div class="stat"><b id="stTotal">0</b><span>전체 단어</span></div>
+        <div class="stat"><b id="stDone">0</b><span>학습한 단어</span></div>
+        <div class="stat"><b id="stLeft">0</b><span>남은 단어</span></div>
+      </div>
+    </div>
+
+    <div id="quizArea">
+      <div class="banner">
+        <h3>아직 진행 중인 시험이 없어요</h3>
+        <p>날짜와 범위를 고른 뒤 <b>‘새 시험 시작’</b>을 누르면 무작위로 문제가 나옵니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== WORD BANK PANEL ===== -->
+  <section class="panel" id="panel-bank">
+    <div class="toolbar">
+      <div class="field">
+        <label for="bankSearch">단어 검색</label>
+        <input type="text" id="bankSearch" placeholder="영어 또는 뜻..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="bankCat">분류</label>
+        <select id="bankCat">
+          <option value="all">전체</option>
+          <option value="동사">핵심 동사</option>
+          <option value="명사">핵심 명사</option>
+          <option value="형·부">형용사·부사</option>
+          <option value="고등">고등 대비 심화</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <label style="flex-direction:row;gap:6px;font-size:.8rem;color:var(--muted);align-items:center;font-weight:600;">
+          <input type="checkbox" id="hideDone"> 학습완료 숨기기
+        </label>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="bankShown">0</b><span>표시된 단어</span></div>
+        <div class="stat"><b id="bankSel">0</b><span>선택됨</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+      <button class="btn btn-ghost btn-sm" id="selAllBtn">보이는 것 전체 선택</button>
+      <button class="btn btn-ghost btn-sm" id="selNoneBtn">선택 해제</button>
+    </div>
+
+    <div id="bankArea"></div>
+
+    <div class="sticky-actions">
+      <button class="btn btn-primary" id="selTestBtn">선택 단어로 시험 보기 ▶</button>
+      <button class="btn btn-ghost" id="selDoneBtn">선택 단어 학습완료 처리 (시험 없이)</button>
+      <button class="btn btn-ghost" id="selUndoBtn">선택 단어 학습 취소</button>
+    </div>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:10px;">
+      · <b>선택 단어로 시험 보기</b>: 고른 단어만 출제하고, 저장하면 복습에 기록되며 다음 무작위 30개 뽑기에서 제외됩니다.<br>
+      · <b>학습완료 처리</b>: 시험 없이 바로 학습완료로 표시해 무작위 출제에서 제외합니다. · <b>학습 취소</b>: 다시 출제 대상으로 되돌립니다.
+    </p>
+  </section>
+
+  <!-- ===== REVIEW PANEL ===== -->
+  <section class="panel" id="panel-review">
+    <div id="reviewArea"></div>
+    <div class="footer-tools">
+      <span class="note">‘학습 기록 초기화’를 누르면 출제 제외 목록이 비워져 모든 단어가 다시 출제될 수 있어요. (복습 기록은 유지)</span>
+      <button class="btn btn-ghost btn-sm" id="exportBtn">💾 기록 내보내기</button>
+      <button class="btn btn-ghost btn-sm" id="importBtn">📂 기록 불러오기</button>
+      <button class="btn btn-ghost btn-sm" id="resetUsedBtn">학습 기록 초기화</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+    </div>
+  </section>
+</main>
+
+<script>
+/* ================= 단어 데이터 (원본 vocab_print.html에서 추출) ================= */
+const RAW = {
+"동사": [
+  ["achieve","성취하다"],["accomplish","완수하다"],["adapt","적응하다"],["admire","감탄하다, 존경하다"],
+  ["adopt","채택하다"],["affect","영향을 미치다"],["agree","동의하다"],["allow","허락하다"],
+  ["appear","나타나다, ~처럼 보이다"],["apply","적용하다, 신청하다"],["appreciate","감사하다, 인식하다"],
+  ["approve","승인하다"],["argue","주장하다, 논쟁하다"],["arrange","정리하다, 준비하다"],
+  ["assist","돕다, 보조하다"],["assume","가정하다"],["attempt","시도하다"],["avoid","피하다"],
+  ["believe","믿다"],["blame","비난하다"],["build","세우다, 구축하다"],["calculate","계산하다"],
+  ["cause","야기하다, 원인이 되다"],["claim","주장하다, 요구하다"],["collect","수집하다"],
+  ["communicate","소통하다"],["compare","비교하다"],["compete","경쟁하다"],["complete","완성하다"],
+  ["concern","걱정하다, 관련되다"],["confirm","확인하다"],["consider","고려하다"],
+  ["contain","포함하다"],["control","통제하다"],["create","창조하다"],["decide","결정하다"],
+  ["demonstrate","보여주다, 시연하다"],["depend","의존하다"],["describe","묘사하다"],
+  ["develop","발전시키다"],["discover","발견하다"],["discuss","토론하다"],["divide","나누다"],
+  ["encourage","격려하다"],["establish","세우다, 확립하다"],["estimate","추정하다"],
+  ["evaluate","평가하다"],["examine","검토하다, 조사하다"],["exist","존재하다"],
+  ["expand","확장하다"],["explain","설명하다"],["express","표현하다"],["fail","실패하다"],
+  ["focus","집중하다"],["follow","따르다"],["force","강요하다"],["forget","잊다"],
+  ["gain","얻다"],["generate","만들어내다"],["grow","성장하다"],["handle","다루다"],
+  ["happen","발생하다"],["identify","확인하다, 파악하다"],["imagine","상상하다"],
+  ["improve","향상시키다"],["include","포함하다"],["indicate","나타내다"],
+  ["influence","영향을 주다"],["inform","알리다"],["introduce","소개하다"],
+  ["investigate","조사하다"],["involve","포함하다, 관련시키다"],["keep","유지하다"],
+  ["learn","배우다"],["leave","떠나다, 남기다"],["limit","제한하다"],["link","연결하다"],
+  ["locate","위치시키다, 찾다"],["maintain","유지하다"],["manage","관리하다"],
+  ["mean","의미하다"],["mention","언급하다"],["modify","수정하다"],
+  ["notice","알아채다"],["obtain","얻다, 획득하다"],["occur","발생하다"],
+  ["offer","제공하다, 제안하다"],["organize","정리하다, 조직하다"],["perform","수행하다, 공연하다"],
+  ["plan","계획하다"],["practice","연습하다"],["prepare","준비하다"],
+  ["prevent","예방하다"],["produce","생산하다"],["protect","보호하다"],
+  ["provide","제공하다"],["reach","도달하다"],["realize","깨닫다"],
+  ["receive","받다"],["recognize","인식하다, 알아보다"],["record","기록하다"],
+  ["reduce","줄이다"],["refer","언급하다, 참조하다"],["relate","관련시키다"],
+  ["remember","기억하다"],["report","보고하다"],["represent","나타내다, 대표하다"],
+  ["require","요구하다"],["resolve","해결하다"],["respond","반응하다, 응답하다"],
+  ["reveal","드러내다"],["review","검토하다"],["select","선택하다"],
+  ["share","공유하다"],["show","보여주다"],["solve","해결하다"],
+  ["stay","머물다"],["suggest","제안하다"],["support","지지하다, 지원하다"],
+  ["think","생각하다"],["try","시도하다, 노력하다"],["understand","이해하다"],
+  ["use","사용하다"],["view","바라보다, 여기다"],["warn","경고하다"],
+  ["wish","바라다"],["wonder","궁금해하다, 놀라다"],["write","쓰다"]
+],
+"명사": [
+  ["ability","능력"],["absence","부재, 결석"],["achievement","성취"],["action","행동"],
+  ["activity","활동"],["advantage","장점"],["advice","조언"],["agreement","합의"],
+  ["aim","목표, 목적"],["amount","양, 액수"],["analysis","분석"],["area","지역, 분야"],
+  ["attitude","태도"],["audience","청중"],["average","평균"],["awareness","인식"],
+  ["balance","균형"],["basis","기반, 근거"],["behavior","행동"],["belief","믿음"],
+  ["benefit","혜택, 이점"],["boundary","경계"],["category","범주"],["cause","원인"],
+  ["challenge","도전, 과제"],["change","변화"],["character","성격, 인물"],
+  ["choice","선택"],["citizen","시민"],["climate","기후"],["collection","수집"],
+  ["community","지역사회"],["comparison","비교"],["competition","경쟁"],
+  ["concept","개념"],["concern","걱정, 관심"],["condition","조건, 상태"],
+  ["confidence","자신감"],["conflict","갈등"],["connection","연결"],
+  ["consequence","결과, 영향"],["context","맥락"],["contribution","기여"],
+  ["conversation","대화"],["culture","문화"],["decision","결정"],
+  ["definition","정의"],["description","묘사"],["development","발전"],
+  ["difference","차이"],["difficulty","어려움"],["discovery","발견"],
+  ["discussion","토론"],["distance","거리"],["diversity","다양성"],
+  ["economy","경제"],["education","교육"],["effect","영향"],
+  ["element","요소"],["emotion","감정"],["energy","에너지"],
+  ["environment","환경"],["equipment","장비"],["event","사건, 행사"],
+  ["evidence","증거"],["example","예시"],["exchange","교환"],
+  ["experience","경험"],["experiment","실험"],["explanation","설명"],
+  ["expression","표현"],["factor","요인"],["failure","실패"],
+  ["feature","특징"],["field","분야, 들판"],["form","형태, 양식"],
+  ["freedom","자유"],["function","기능"],["goal","목표"],
+  ["growth","성장"],["habit","습관"],["happiness","행복"],
+  ["health","건강"],["history","역사"],["idea","아이디어"],
+  ["identity","정체성"],["impact","영향, 충격"],["importance","중요성"],
+  ["improvement","향상"],["independence","독립"],["individual","개인"],
+  ["information","정보"],["institution","기관"],["interest","관심, 흥미"],
+  ["investigation","조사"],["issue","문제, 쟁점"],["knowledge","지식"],
+  ["language","언어"],["leadership","리더십"],["level","수준"],
+  ["limit","한계, 제한"],["meaning","의미"],["memory","기억"],
+  ["method","방법"],["movement","움직임, 운동"],["nature","자연, 본질"],
+  ["need","필요"],["network","네트워크"],["opportunity","기회"],
+  ["organization","조직"],["origin","기원"],["outcome","결과"],
+  ["period","기간"],["perspective","관점"],["population","인구"],
+  ["possibility","가능성"],["practice","연습, 실천"],["process","과정"],
+  ["progress","진행, 발전"],["purpose","목적"],["quality","질, 품질"],
+  ["reality","현실"],["reason","이유"],["relationship","관계"],
+  ["research","연구"],["resource","자원"],["response","반응, 응답"],
+  ["result","결과"],["role","역할"],["rule","규칙"],
+  ["scale","규모, 척도"],["skill","기술, 능력"],["society","사회"],
+  ["solution","해결책"],["source","원천, 출처"],["standard","기준"],
+  ["structure","구조"],["subject","주제, 과목"],["support","지원"],
+  ["system","시스템"],["technology","기술"],["theme","주제"],
+  ["theory","이론"],["thought","생각"],["tradition","전통"],
+  ["truth","진실"],["type","유형"],["understanding","이해"],
+  ["value","가치"],["variety","다양성"],["view","관점, 시야"]
+],
+"형·부": [
+  ["able","할 수 있는"],["accurate","정확한"],["active","활동적인"],
+  ["actual","실제의"],["additional","추가적인"],["advanced","발전된, 고급의"],
+  ["appropriate","적절한"],["aware","인식하는"],["basic","기본적인"],
+  ["beneficial","유익한"],["broad","넓은, 광범위한"],["capable","능력 있는"],
+  ["careful","주의 깊은"],["certain","확실한"],["clear","명확한"],
+  ["close","가까운"],["common","공통의, 흔한"],["complex","복잡한"],
+  ["confident","자신 있는"],["consistent","일관된"],["correct","올바른"],
+  ["creative","창의적인"],["critical","비판적인, 중요한"],["cultural","문화적인"],
+  ["curious","궁금한, 호기심 있는"],["current","현재의"],["dangerous","위험한"],
+  ["deep","깊은"],["different","다른"],["difficult","어려운"],
+  ["diverse","다양한"],["effective","효과적인"],["efficient","효율적인"],
+  ["emotional","감정적인"],["equal","동등한"],["essential","필수적인"],
+  ["exact","정확한"],["excellent","훌륭한"],["familiar","익숙한"],
+  ["flexible","유연한"],["frequent","자주 있는"],["general","일반적인"],
+  ["global","세계적인"],["harmful","해로운"],["historical","역사적인"],
+  ["honest","정직한"],["ideal","이상적인"],["important","중요한"],
+  ["independent","독립적인"],["intelligent","지능적인"],["international","국제적인"],
+  ["large","큰"],["likely","가능성 있는"],["logical","논리적인"],
+  ["major","주요한"],["mental","정신적인"],["modern","현대의"],
+  ["moral","도덕적인"],["national","국가의"],["natural","자연스러운"],
+  ["necessary","필요한"],["negative","부정적인"],["neutral","중립적인"],
+  ["obvious","명백한"],["original","원래의, 독창적인"],["particular","특별한, 특정한"],
+  ["personal","개인적인"],["physical","신체적인"],["political","정치적인"],
+  ["possible","가능한"],["powerful","강력한"],["practical","실용적인"],
+  ["public","공공의"],["realistic","현실적인"],["regular","규칙적인"],
+  ["relevant","관련된"],["reliable","믿을 수 있는"],["responsible","책임감 있는"],
+  ["significant","중요한, 상당한"],["similar","비슷한"],["social","사회적인"],
+  ["specific","구체적인"],["strict","엄격한"],["successful","성공적인"],
+  ["suitable","적합한"],["traditional","전통적인"],["typical","전형적인"],
+  ["various","다양한"],["vital","필수적인, 중요한"],["wide","넓은"],
+  ["absolutely","절대적으로"],["actually","실제로"],["almost","거의"],
+  ["also","또한"],["apparently","분명히, 외관상"],["approximately","대략"],
+  ["basically","기본적으로"],["carefully","주의 깊게"],["certainly","확실히"],
+  ["clearly","명확하게"],["completely","완전히"],["constantly","끊임없이"],
+  ["currently","현재"],["directly","직접적으로"],["easily","쉽게"],
+  ["effectively","효과적으로"],["especially","특히"],["eventually","결국"],
+  ["extremely","매우, 극도로"],["fairly","꽤, 공정하게"],["finally","마침내"],
+  ["frequently","자주"],["generally","일반적으로"],["gradually","점차적으로"],
+  ["greatly","크게"],["highly","매우, 높이"],["however","그러나"],
+  ["immediately","즉시"],["increasingly","점점 더"],["mainly","주로"],
+  ["nearly","거의"],["normally","정상적으로, 보통"],["obviously","명백히"],
+  ["often","자주"],["particularly","특히"],["possibly","아마도"],
+  ["probably","아마도"],["quickly","빠르게"],["rather","오히려, 꽤"],
+  ["recently","최근에"],["relatively","상대적으로"],["significantly","상당히"],
+  ["simply","단순히"],["slowly","천천히"],["sometimes","때때로"],
+  ["specifically","구체적으로"],["strongly","강하게"],["suddenly","갑자기"],
+  ["therefore","따라서"],["totally","완전히"],["usually","보통"],
+  ["widely","널리"]
+],
+"고등": [
+  ["abundance","풍부함"],["accommodate","수용하다"],["accumulate","축적하다"],
+  ["acknowledge","인정하다, 감사하다"],["advocate","옹호하다, 지지자"],
+  ["allocate","배분하다, 할당하다"],["alternative","대안, 대안적인"],
+  ["ambiguous","모호한"],["ambition","야망, 포부"],
+  ["anticipate","예상하다, 기대하다"],["apparent","명백한, 겉보기의"],
+  ["approximate","대략적인, 근접하다"],["arbitrary","임의적인"],
+  ["aspiration","열망, 포부"],["assert","주장하다, 단언하다"],
+  ["assumption","가정, 가설"],["authentic","진실된, 진짜의"],
+  ["capacity","용량, 능력"],["circumstance","상황, 환경"],
+  ["clarify","명확히 하다"],["collaborate","협력하다"],
+  ["comprehensive","포괄적인"],["compromise","타협하다, 타협"],
+  ["conceive","생각하다, 상상하다"],["conclude","결론짓다"],
+  ["consensus","합의"],["contradict","반박하다, 모순되다"],
+  ["criteria","기준 (복수)"],["critique","비평하다, 비평"],
+  ["dedicate","헌신하다"],["deduce","추론하다"],
+  ["deliberate","신중한, 의도적인"],["derive","얻다, 유래하다"],
+  ["determine","결정하다"],["elaborate","정교한, 자세히 설명하다"],
+  ["eliminate","제거하다"],["emphasize","강조하다"],
+  ["enable","가능하게 하다"],["enhance","향상시키다"],
+  ["ensure","보장하다"],["evolve","진화하다, 발전하다"],
+  ["explicit","명시적인"],["facilitate","용이하게 하다"],
+  ["fundamental","근본적인"],["hypothesis","가설"],
+  ["ideology","이념"],["illustrate","설명하다, 보여주다"],
+  ["implement","시행하다, 실행하다"],["implicit","암묵적인"],
+  ["incorporate","통합하다, 포함하다"],["inevitable","불가피한"],
+  ["infer","추론하다"],["innovative","혁신적인"],
+  ["integrate","통합하다"],["interpret","해석하다"],
+  ["justify","정당화하다"],["manipulate","조작하다"],
+  ["metaphor","은유"],["objective","목표, 객관적인"],
+  ["paradigm","패러다임"],["paradox","역설"],
+  ["perceive","인식하다, 감지하다"],["phenomenon","현상"],
+  ["precise","정확한"],["predict","예측하다"],
+  ["prioritize","우선순위를 두다"],["prohibit","금지하다"],
+  ["promote","촉진하다, 홍보하다"],["propose","제안하다"],
+  ["qualify","자격을 갖추다"],["reinforce","강화하다"],
+  ["restrict","제한하다"],["retain","보유하다, 유지하다"],
+  ["speculate","추측하다"],["stimulate","자극하다"],
+  ["summarize","요약하다"],["sustain","지속하다"],
+  ["synthesize","종합하다"],["tolerate","용인하다, 참다"],
+  ["transform","변환하다"],["validate","검증하다"],
+  ["prevalent","일반적인, 만연한"],["substantial","상당한, 실질적인"],
+  ["intricate","복잡한, 정교한"],["coherent","일관성 있는"],
+  ["resilient","회복력 있는"],["persistent","지속적인, 끈질긴"],
+  ["aesthetic","미적인"],["eloquent","설득력 있는, 웅변의"],
+  ["hierarchy","위계, 계층"],["infrastructure","기반시설"],
+  ["perception","인식, 지각"],["sophisticated","세련된, 정교한"],
+  ["fluctuate","변동하다"],["indigenous","원주민의, 토착의"],
+  ["intervention","개입, 중재"],["methodology","방법론"],
+  ["narrative","서사, 이야기"],["notion","개념, 생각"],
+  ["obscure","모호한, 불분명한"],["prerequisite","전제 조건"],
+  ["rational","합리적인"],["scrutinize","면밀히 조사하다"],
+  ["subjective","주관적인"],["tangible","실체적인, 명확한"],
+  ["unanimous","만장일치의"],["vague","모호한, 불분명한"],
+  ["vulnerable","취약한"],["articulate","명확히 표현하다"],
+  ["assess","평가하다"],["bias","편견"],
+  ["coherence","일관성"],["complement","보완하다, 보완"],
+  ["constrain","제약하다"],["contemplate","숙고하다"],
+  ["controversial","논쟁의 여지가 있는"],["cultivate","기르다, 재배하다"],
+  ["depict","묘사하다"],["discrepancy","불일치, 차이"],
+  ["distinction","구별, 차이"],["divert","전환하다"],
+  ["endure","견디다"],["ethical","윤리적인"],
+  ["framework","틀, 체계"],["implication","함의, 영향"]
+]
+};
+
+/* 전체 단어 목록 만들기 (영어 철자 기준 중복 제거) */
+const WORDS = [];
+const seen = new Set();
+for (const cat in RAW) {
+  for (const [en, ko] of RAW[cat]) {
+    const key = en.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    WORDS.push({ en, ko, cat });
+  }
+}
+
+/* ================= 저장소 ================= */
+const KEY_USED = 'vq_used_v1';
+const KEY_SESS = 'vq_sessions_v1';
+let storageWarned = false;
+function warnStorage(){
+  if (storageWarned) return; storageWarned = true;
+  alert('⚠️ 이 브라우저에서 자동 저장(localStorage)이 막혀 있어요.\n시험은 계속 볼 수 있지만 기록이 저장되지 않습니다.\n파일을 더블클릭해 브라우저에서 직접 열면 정상 저장됩니다.');
+}
+function loadUsed()   { try { return new Set(JSON.parse(localStorage.getItem(KEY_USED) || '[]')); } catch { return new Set(); } }
+function saveUsed(s)  { try { localStorage.setItem(KEY_USED, JSON.stringify([...s])); } catch { warnStorage(); } }
+function loadSess()   { try { return JSON.parse(localStorage.getItem(KEY_SESS) || '[]'); } catch { return []; } }
+function saveSess(a)  { try { localStorage.setItem(KEY_SESS, JSON.stringify(a)); } catch { warnStorage(); } }
+
+let used = loadUsed();
+let sessions = loadSess();
+let currentTest = null;  // {type, date, questions:[{en,ko,cat,mode,userAnswer,correct,manual}], graded}
+let selected = new Set(); // 단어 목록에서 선택한 단어 (en 소문자)
+
+/* ================= 유틸 ================= */
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function todayStr(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function normEn(s){ return String(s).trim().toLowerCase(); }
+function normKo(s){ return String(s).replace(/\s/g,'').replace(/[.,·、/~()]/g,'').toLowerCase(); }
+function koTokens(ko){
+  const t = ko.split(/[,\/·、]/).map(x=>normKo(x)).filter(Boolean);
+  t.push(normKo(ko));
+  return t;
+}
+function gradeOne(q){
+  const ans = q.userAnswer || '';
+  if (q.mode === 'en') return normEn(ans) !== '' && normEn(ans) === normEn(q.en);
+  return normKo(ans) !== '' && koTokens(q.ko).includes(normKo(ans));
+}
+
+/* ================= 탭 ================= */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-'+t.dataset.tab).classList.add('active');
+    if (t.dataset.tab === 'review') renderReview();
+    if (t.dataset.tab === 'bank') renderWordBank();
+  });
+});
+
+/* ================= 통계 ================= */
+function refreshStats(){
+  document.getElementById('stTotal').textContent = WORDS.length;
+  document.getElementById('stDone').textContent  = used.size;
+  document.getElementById('stLeft').textContent  = WORDS.length - used.size;
+  document.getElementById('sessCount').textContent = sessions.length;
+  document.getElementById('selCount').textContent = selected.size;
+}
+
+/* ================= 시험 시작 ================= */
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  if (currentTest && !currentTest.graded) {
+    if (!confirm('진행 중인 시험이 있어요. 새로 시작하면 지금 답안은 사라집니다. 계속할까요?')) return;
+  }
+  const scope = document.getElementById('scopeSel').value;
+  const want  = parseInt(document.getElementById('countSel').value, 10);
+  const date  = document.getElementById('testDate').value || todayStr();
+
+  let pool = WORDS.filter(w => !used.has(w.en.toLowerCase()));
+  if (scope !== 'all') pool = pool.filter(w => w.cat === scope);
+
+  if (pool.length === 0){
+    alert('이 범위에서 아직 출제하지 않은 단어가 없어요.\n복습 탭의 ‘학습 기록 초기화’로 목록을 비우면 다시 출제됩니다.');
+    return;
+  }
+  const picked = shuffle(pool).slice(0, Math.min(want, pool.length));
+  currentTest = {
+    type: 'normal', date, graded: false,
+    questions: picked.map(w => ({
+      en: w.en, ko: w.ko, cat: w.cat,
+      mode: Math.random() < 0.5 ? 'en' : 'ko',   // en=스펠링 빈칸, ko=뜻 빈칸
+      userAnswer: '', correct: false, manual: false
+    }))
+  };
+  if (picked.length < want){
+    setTimeout(()=>alert(`남은 단어가 ${picked.length}개뿐이라 ${picked.length}문제로 출제했어요.`), 50);
+  }
+  renderQuiz();
+});
+
+/* ================= 시험 화면 ================= */
+function renderQuiz(){
+  const area = document.getElementById('quizArea');
+  const t = currentTest;
+  if (!t){ return; }
+
+  const cardsHtml = t.questions.map((q, i) => {
+    const graded = t.graded;
+    const cls = graded ? (q.correct ? 'correct' : 'wrong') : '';
+    const isEn = q.mode === 'en';
+    const typeLabel = isEn ? '✏️ 스펠링 쓰기' : '✏️ 뜻 쓰기';
+    const prompt = isEn ? esc(q.ko) : esc(q.en);
+    const sub = isEn ? '위 뜻에 맞는 영어 단어를 쓰세요' : '위 단어의 뜻을 쓰세요';
+    let result = '';
+    if (graded){
+      const okAns = isEn ? q.en : q.ko;
+      result = `
+        <div class="result-row">
+          <span class="rmark ${q.correct?'o':'x'}">${q.correct?'✓ 정답':'✗ 오답'}</span>
+          <span class="rans"><span class="lab">정답:</span> <b>${esc(okAns)}</b></span>
+          <button class="btn ${q.correct?'btn-danger':'btn-ghost'} btn-sm" data-toggle="${i}">
+            ${q.correct?'오답 처리':'정답 처리'}
+          </button>
+        </div>`;
+    }
+    return `
+      <div class="qcard ${cls}" data-idx="${i}">
+        <div class="qhead">
+          <span class="qnum">Q${i+1}</span>
+          <span class="qtag">${esc(q.cat)}</span>
+          <span class="qtype">${typeLabel}</span>
+        </div>
+        <div class="qprompt">${prompt}</div>
+        <div class="qsub">${sub}</div>
+        <input class="ans" data-idx="${i}" type="text" value="${esc(q.userAnswer)}"
+          placeholder="${isEn?'english...':'뜻...'}" ${graded?'disabled':''}
+          autocomplete="off" autocapitalize="off" spellcheck="false">
+        ${result}
+      </div>`;
+  }).join('');
+
+  const scoreNum = t.questions.filter(q=>q.correct).length;
+  const total = t.questions.length;
+
+  area.innerHTML = `
+    <div class="quiz-progress">
+      <div class="bar"><i id="progBar"></i></div>
+    </div>
+    <div style="margin:2px 0 14px;font-size:.85rem;color:var(--muted)">
+      <b>${esc(t.date)}</b> 시험 · 총 <b>${total}</b>문제
+      ${t.type==='review'?'<span class="sess-badge badge-review" style="margin-left:8px">복습 다시 풀기</span>':''}
+      ${t.type==='selected'?'<span class="sess-badge badge-review" style="margin-left:8px">선택 단어 시험</span>':''}
+    </div>
+    <div class="qgrid">${cardsHtml}</div>
+    <div class="sticky-actions">
+      ${t.graded
+        ? `<span class="score-pill">점수 <b>${scoreNum} / ${total}</b> (${Math.round(scoreNum/total*100)}점)</span>
+           <button class="btn btn-accent" id="saveBtn">복습함에 저장하고 종료 ✔</button>
+           <button class="btn btn-ghost" id="discardBtn">저장 안 함 (닫기)</button>`
+        : `<button class="btn btn-primary" id="gradeBtn">채점하기</button>
+           <button class="btn btn-ghost" id="cancelBtn">시험 취소</button>`
+      }
+    </div>`;
+
+  // 입력 바인딩
+  area.querySelectorAll('input.ans').forEach(inp=>{
+    inp.addEventListener('input', e=>{ t.questions[+e.target.dataset.idx].userAnswer = e.target.value; updateProg(); });
+    inp.addEventListener('keydown', e=>{
+      if (e.key === 'Enter'){
+        const inputs = [...area.querySelectorAll('input.ans')];
+        const idx = inputs.indexOf(e.target);
+        if (idx < inputs.length-1) inputs[idx+1].focus();
+      }
+    });
+  });
+  // 버튼 바인딩
+  const gradeBtn = document.getElementById('gradeBtn');
+  if (gradeBtn) gradeBtn.addEventListener('click', gradeTest);
+  const cancelBtn = document.getElementById('cancelBtn');
+  if (cancelBtn) cancelBtn.addEventListener('click', ()=>{ if(confirm('시험을 취소할까요?')){ currentTest=null; resetQuizArea(); }});
+  const saveBtn = document.getElementById('saveBtn');
+  if (saveBtn) saveBtn.addEventListener('click', saveCurrentTest);
+  const discardBtn = document.getElementById('discardBtn');
+  if (discardBtn) discardBtn.addEventListener('click', ()=>{ if(confirm('저장하지 않고 닫을까요?\n(정상 시험이면 단어가 출제 목록에 남아 다음에 다시 나올 수 있어요.)')){ currentTest=null; resetQuizArea(); }});
+  // 정답/오답 수동 토글
+  area.querySelectorAll('[data-toggle]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const i = +btn.dataset.toggle;
+      t.questions[i].correct = !t.questions[i].correct;
+      t.questions[i].manual = true;
+      renderQuiz();
+    });
+  });
+  updateProg();
+}
+
+function updateProg(){
+  const t = currentTest; if(!t) return;
+  const bar = document.getElementById('progBar'); if(!bar) return;
+  const filled = t.questions.filter(q => (q.userAnswer||'').trim() !== '').length;
+  bar.style.width = Math.round(filled / t.questions.length * 100) + '%';
+}
+
+function gradeTest(){
+  const t = currentTest;
+  const blanks = t.questions.filter(q => (q.userAnswer||'').trim()==='').length;
+  if (blanks > 0 && !confirm(`아직 ${blanks}문제가 비어 있어요. 그대로 채점할까요?`)) return;
+  t.questions.forEach(q => { q.correct = gradeOne(q); q.manual = false; });
+  t.graded = true;
+  renderQuiz();
+  document.querySelector('.quiz-progress').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function saveCurrentTest(){
+  const t = currentTest;
+  const score = t.questions.filter(q=>q.correct).length;
+  const sess = {
+    id: Date.now(),
+    date: t.date,
+    type: t.type,
+    score, total: t.questions.length,
+    questions: t.questions.map(q=>({ en:q.en, ko:q.ko, cat:q.cat, mode:q.mode, userAnswer:q.userAnswer, correct:q.correct }))
+  };
+  sessions.push(sess);
+  saveSess(sessions);
+  // 정상 시험 + 선택 시험은 출제 제외 목록에 추가 (복습 다시 풀기는 제외 안 함)
+  if (t.type === 'normal' || t.type === 'selected'){
+    t.questions.forEach(q => used.add(q.en.toLowerCase()));
+    saveUsed(used);
+    if (t.type === 'selected') selected.clear();
+  }
+  currentTest = null;
+  resetQuizArea();
+  refreshStats();
+  alert('복습함에 저장했어요! ‘복습하기’ 탭에서 볼 수 있어요.');
+}
+
+function resetQuizArea(){
+  document.getElementById('quizArea').innerHTML = `
+    <div class="banner">
+      <h3>아직 진행 중인 시험이 없어요</h3>
+      <p>날짜와 범위를 고른 뒤 <b>‘새 시험 시작’</b>을 누르면 무작위로 문제가 나옵니다.</p>
+    </div>`;
+}
+
+/* ================= 복습 화면 ================= */
+function renderReview(){
+  const area = document.getElementById('reviewArea');
+  if (sessions.length === 0){
+    area.innerHTML = `<div class="banner"><h3>저장된 복습 기록이 없어요</h3><p>시험을 보고 ‘복습함에 저장’을 하면 회차별로 여기에 쌓입니다.</p></div>`;
+    return;
+  }
+  const sorted = sessions.slice().sort((a,b)=> (b.date+String(b.id)).localeCompare(a.date+String(a.id)));
+  area.innerHTML = sorted.map(s => {
+    const rows = s.questions.map(q=>{
+      const okAns = q.mode==='en' ? q.en : q.ko;
+      return `<tr class="wrow ${q.correct?'w-ok':'w-wrong'}">
+        <td><b>${esc(q.en)}</b></td>
+        <td>${esc(q.ko)}</td>
+        <td><span class="mini ${q.mode==='en'?'en':'ko'}">${q.mode==='en'?'스펠링':'뜻'}</span></td>
+        <td>${esc(q.userAnswer||'—')}</td>
+        <td class="${q.correct?'o-txt':'x-txt'}">${q.correct?'O':'X'}</td>
+      </tr>`;
+    }).join('');
+    const pct = Math.round(s.score/s.total*100);
+    return `
+      <div class="sess" data-id="${s.id}">
+        <div class="sess-head" data-head="${s.id}">
+          <span class="caret">▶</span>
+          <span class="sess-date">${esc(s.date)}</span>
+          <span class="sess-badge ${s.type==='normal'?'badge-normal':'badge-review'}">${s.type==='review'?'복습':(s.type==='selected'?'선택':'시험')}</span>
+          <span class="sess-score">점수 <b>${s.score}/${s.total}</b> · ${pct}점</span>
+          <span class="sess-actions">
+            <input type="date" value="${esc(s.date)}" data-editdate="${s.id}"
+              class="field-date" style="padding:5px 8px;border:1.5px solid var(--border);border-radius:7px;font-family:inherit;">
+            <button class="btn btn-ghost btn-sm" data-retry="${s.id}">🔁 다시 풀기</button>
+            <button class="btn btn-danger btn-sm" data-del="${s.id}">삭제</button>
+          </span>
+        </div>
+        <div class="sess-body">
+          <div class="filter-row">
+            <label><input type="checkbox" data-onlywrong="${s.id}"> 틀린 것만 보기</label>
+          </div>
+          <table class="words">
+            <thead><tr><th>단어</th><th>뜻</th><th>유형</th><th>내 답</th><th>결과</th></tr></thead>
+            <tbody data-tbody="${s.id}">${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }).join('');
+
+  // 펼치기 (버튼/입력 클릭은 제외)
+  area.querySelectorAll('[data-head]').forEach(h=>{
+    h.addEventListener('click', e=>{
+      if (e.target.closest('button') || e.target.closest('input')) return;
+      h.parentElement.classList.toggle('open');
+    });
+  });
+  // 삭제
+  area.querySelectorAll('[data-del]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const id = +b.dataset.del;
+      if (!confirm('이 회차 기록을 삭제할까요?')) return;
+      sessions = sessions.filter(s=>s.id!==id);
+      saveSess(sessions); refreshStats(); renderReview();
+    });
+  });
+  // 날짜 수정
+  area.querySelectorAll('[data-editdate]').forEach(inp=>{
+    inp.addEventListener('change', ()=>{
+      const id = +inp.dataset.editdate;
+      const s = sessions.find(x=>x.id===id);
+      if (s){ s.date = inp.value || s.date; saveSess(sessions); renderReview(); }
+    });
+  });
+  // 틀린 것만 보기
+  area.querySelectorAll('[data-onlywrong]').forEach(chk=>{
+    chk.addEventListener('change', ()=>{
+      const id = chk.dataset.onlywrong;
+      const tbody = area.querySelector(`[data-tbody="${id}"]`);
+      tbody.querySelectorAll('tr.wrow').forEach(tr=>{
+        tr.style.display = (chk.checked && tr.classList.contains('w-ok')) ? 'none' : '';
+      });
+    });
+  });
+  // 다시 풀기
+  area.querySelectorAll('[data-retry]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const id = +b.dataset.retry;
+      const s = sessions.find(x=>x.id===id);
+      if (!s) return;
+      currentTest = {
+        type:'review', date: todayStr(), graded:false,
+        questions: shuffle(s.questions).map(q=>({
+          en:q.en, ko:q.ko, cat:q.cat,
+          mode: Math.random()<0.5?'en':'ko',
+          userAnswer:'', correct:false, manual:false
+        }))
+      };
+      // 시험 탭으로 전환
+      document.querySelector('.tab[data-tab="test"]').click();
+      document.getElementById('testDate').value = currentTest.date;
+      renderQuiz();
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+}
+
+/* ================= 단어 목록 (word bank) ================= */
+const CAT_ORDER = ['동사','명사','형·부','고등'];
+const CAT_LABEL = { '동사':'핵심 동사', '명사':'핵심 명사', '형·부':'형용사·부사', '고등':'고등 대비 심화' };
+
+function currentBankList(){
+  const q = normKo(document.getElementById('bankSearch').value);
+  const cat = document.getElementById('bankCat').value;
+  const hideDone = document.getElementById('hideDone').checked;
+  return WORDS.filter(w=>{
+    if (cat !== 'all' && w.cat !== cat) return false;
+    if (hideDone && used.has(w.en.toLowerCase())) return false;
+    if (q){
+      const hay = normKo(w.en) + normKo(w.ko);
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderWordBank(){
+  const list = currentBankList();
+  const area = document.getElementById('bankArea');
+  const groups = {};
+  list.forEach(w => { (groups[w.cat] = groups[w.cat] || []).push(w); });
+
+  if (list.length === 0){
+    area.innerHTML = `<div class="bank-empty">조건에 맞는 단어가 없어요.</div>`;
+  } else {
+    area.innerHTML = CAT_ORDER.filter(c=>groups[c]).map(cat=>{
+      const items = groups[cat].map(w=>{
+        const key = w.en.toLowerCase();
+        const isSel = selected.has(key);
+        const isDone = used.has(key);
+        return `
+          <label class="bank-item ${isSel?'sel':''} ${isDone?'done':''}" data-key="${esc(key)}">
+            <input type="checkbox" data-key="${esc(key)}" ${isSel?'checked':''}>
+            <span class="bank-body">
+              <span class="bank-en">${esc(w.en)}</span>
+              <span class="bank-ko">${esc(w.ko)}</span>
+              <span class="bank-flags">
+                <span class="flag cat">${esc(w.cat)}</span>
+                ${isDone?'<span class="flag done">학습완료</span>':''}
+              </span>
+            </span>
+          </label>`;
+      }).join('');
+      return `<div class="cat-block">
+        <div class="cat-title">${esc(CAT_LABEL[cat])} · ${groups[cat].length}개</div>
+        <div class="bank-grid">${items}</div>
+      </div>`;
+    }).join('');
+  }
+
+  area.querySelectorAll('input[type=checkbox]').forEach(chk=>{
+    chk.addEventListener('change', ()=>{
+      const k = chk.dataset.key;
+      if (chk.checked) selected.add(k); else selected.delete(k);
+      chk.closest('.bank-item').classList.toggle('sel', chk.checked);
+      updateBankCounts();
+    });
+  });
+  document.getElementById('bankShown').textContent = list.length;
+  updateBankCounts();
+}
+function updateBankCounts(){
+  document.getElementById('bankSel').textContent = selected.size;
+  document.getElementById('selCount').textContent = selected.size;
+}
+
+['bankSearch','bankCat','hideDone'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener(id==='bankSearch'?'input':'change', renderWordBank);
+});
+document.getElementById('selAllBtn').addEventListener('click', ()=>{
+  currentBankList().forEach(w => selected.add(w.en.toLowerCase()));
+  renderWordBank();
+});
+document.getElementById('selNoneBtn').addEventListener('click', ()=>{
+  selected.clear(); renderWordBank();
+});
+
+document.getElementById('selTestBtn').addEventListener('click', ()=>{
+  if (selected.size === 0){ alert('먼저 단어를 선택하세요.'); return; }
+  if (currentTest && !currentTest.graded && !confirm('진행 중인 시험이 있어요. 새로 시작하면 지금 답안은 사라집니다. 계속할까요?')) return;
+  const picked = WORDS.filter(w => selected.has(w.en.toLowerCase()));
+  currentTest = {
+    type:'selected', date: document.getElementById('testDate').value || todayStr(), graded:false,
+    questions: shuffle(picked).map(w=>({
+      en:w.en, ko:w.ko, cat:w.cat,
+      mode: Math.random()<0.5?'en':'ko',
+      userAnswer:'', correct:false, manual:false
+    }))
+  };
+  document.querySelector('.tab[data-tab="test"]').click();
+  renderQuiz();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+document.getElementById('selDoneBtn').addEventListener('click', ()=>{
+  if (selected.size === 0){ alert('먼저 단어를 선택하세요.'); return; }
+  if (!confirm(`선택한 ${selected.size}개 단어를 학습완료 처리할까요?\n무작위 출제에서 제외됩니다. (시험 기록은 남기지 않음)`)) return;
+  selected.forEach(k => used.add(k));
+  saveUsed(used); selected.clear(); refreshStats(); renderWordBank();
+});
+document.getElementById('selUndoBtn').addEventListener('click', ()=>{
+  if (selected.size === 0){ alert('먼저 단어를 선택하세요.'); return; }
+  if (!confirm(`선택한 ${selected.size}개 단어의 학습완료를 취소할까요?\n다시 무작위 출제 대상이 됩니다.`)) return;
+  selected.forEach(k => used.delete(k));
+  saveUsed(used); selected.clear(); refreshStats(); renderWordBank();
+});
+
+/* ================= 내보내기 / 불러오기 ================= */
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const data = { app:'vocab_quiz', version:1, exportedAt:new Date().toISOString(),
+    used:[...used], sessions };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `vocab_backup_${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+});
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try {
+      const data = JSON.parse(reader.result);
+      if (!Array.isArray(data.sessions) || !Array.isArray(data.used)) throw new Error('형식 오류');
+      const mode = confirm(`불러온 파일: 시험 ${data.sessions.length}회차, 학습완료 ${data.used.length}단어.\n\n[확인] = 기존 기록과 합치기\n[취소] = 기존 기록을 덮어쓰기`);
+      if (mode){ // 합치기
+        const ids = new Set(sessions.map(s=>s.id));
+        data.sessions.forEach(s=>{ if(!ids.has(s.id)) sessions.push(s); });
+        data.used.forEach(k=> used.add(String(k).toLowerCase()));
+      } else { // 덮어쓰기
+        sessions = data.sessions;
+        used = new Set(data.used.map(k=>String(k).toLowerCase()));
+      }
+      saveSess(sessions); saveUsed(used); refreshStats(); renderReview();
+      alert('불러오기 완료!');
+    } catch(err){ alert('불러오기 실패: 올바른 백업 파일이 아니에요.\n('+err.message+')'); }
+    finally { e.target.value=''; }
+  };
+  reader.readAsText(file);
+});
+
+/* 학습 기록 초기화 */
+document.getElementById('resetUsedBtn').addEventListener('click', ()=>{
+  if (!confirm('출제 제외 목록을 모두 비울까요?\n모든 단어가 다시 출제 대상이 됩니다. (복습 기록은 그대로 유지)')) return;
+  used = new Set(); saveUsed(used); refreshStats();
+  alert('초기화했어요. 이제 모든 단어가 다시 출제될 수 있어요.');
+});
+
+/* ================= 초기화 ================= */
+document.getElementById('testDate').value = todayStr();
+refreshStats();
+</script>
+</body>
+</html>
